@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / "brand" / "logo"
 OUT = LOGO / "env"
 CONFIG = LOGO / "environments.yaml"
+SOURCES = OUT / "production"
+ORIGINALS = {"KoG-Logo.eps", "logo_long_white.eps", "logo_short_black.png", "favicon_black.ai", "favicon_white.ai"}
 
 PROD_BASE, PROD_MID, PROD_LIGHT, PROD_LETTERS = "#EB5C2B", "#ED784F", "#F2A185", "#FF5A1F"
 DARK = "#0A0C0C"
@@ -192,12 +194,15 @@ def ico(pngs):
 def build(envs):
     """Return (texts, rasters): texts are final file contents, rasters map a path to its SVG source."""
     texts, rasters = {}, {}
-    sources = {n: read(LOGO / f"logo_{n}.svg") for n in ("short_black", "short_white", "long_black", "long_white")}
+    sources = {n: read(SOURCES / f"logo_{n}.svg") for n in ("short_black", "short_white", "long_black", "long_white")}
     for e in envs:
         base = f"brand/logo/env/{e['name']}/"
         out = {n: recolor(s, e) for n, s in sources.items()}
         for n, svg in out.items():
-            texts[f"{base}logo_{n}.svg"] = svg
+            if e["name"] == "production":
+                assert svg == sources[n], f"production colors do not reproduce logo_{n}.svg"
+            else:
+                texts[f"{base}logo_{n}.svg"] = svg
         for variant in ("black", "white"):
             for size in SIZES:
                 rasters[f"{base}logo_short_{variant}.{size}.png"] = (out[f"short_{variant}"], size, None)
@@ -221,6 +226,10 @@ def manifest(texts, rasters):
     entries = {p: hashlib.sha256(s[0].encode()).hexdigest() for p, s in sorted(rasters.items())}
     config = hashlib.sha256(CONFIG.read_bytes()).hexdigest()
     return json.dumps({"config_sha256": config, "raster_sources_sha256": entries}, indent=2) + "\n"
+
+
+def is_original(f):
+    return f.parent == SOURCES and (f.name in ORIGINALS or (f.name.startswith("logo_") and f.suffix == ".svg"))
 
 
 def png_size(data):
@@ -251,7 +260,7 @@ def check(texts, rasters, mani):
     expected = set(texts) | set(rasters) | {"brand/logo/env/manifest.json"}
     for f in OUT.rglob("*"):
         rel = str(f.relative_to(ROOT))
-        if f.is_file() and rel not in expected and f.name != "metadata.md":
+        if f.is_file() and rel not in expected and f.name != "metadata.md" and not is_original(f):
             stale.append(rel + " (unexpected)")
     return stale
 
@@ -271,13 +280,11 @@ def main():
     if not shutil.which("rsvg-convert"):
         print("rsvg-convert (librsvg) is required")
         return 2
-    keep = {"metadata.md"}
-    if OUT.exists():
-        for f in OUT.iterdir():
-            if f.is_dir():
-                shutil.rmtree(f)
-            elif f.name not in keep:
-                f.unlink()
+    for f in sorted(OUT.rglob("*"), reverse=True):
+        if f.is_file() and f.name != "metadata.md" and not is_original(f):
+            f.unlink()
+        elif f.is_dir() and not any(f.iterdir()):
+            f.rmdir()
     for p, content in texts.items():
         (ROOT / p).parent.mkdir(parents=True, exist_ok=True)
         write(ROOT / p, content)
