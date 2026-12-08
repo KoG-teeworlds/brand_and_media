@@ -93,6 +93,37 @@ Attribution-NonCommercial-NoDerivatives 4.0. In short: attribution is required, 
 non-commercial, and derivatives are not permitted without explicit permission. Always confirm licensing
 before publishing assets externally.
 
+## Environment logos
+
+Production uses the logos in `brand/logo/` unchanged. The other environments use the same fox mark in another color,
+so a Discord server, browser tab or status page shows at a glance where you are.
+
+| Environment | Color | Folder |
+|---|---|---|
+| production | KoGrange, original | `brand/logo/` |
+| dev | blue `#1E6FE0` | `brand/logo/env/dev/` |
+| canary | purple `#6B21A8` | `brand/logo/env/canary/` |
+
+Each folder holds the short and long logo as SVG (`_black` for light backgrounds, `_white` for dark ones), the short mark
+as PNG in 1024, 512, 256, 128, 64, 32 and 16 pixels, `favicon.ico` (16, 32, 48; `favicon_white.ico` for dark tabs),
+`apple-touch-icon.180.png`, `discord-icon.512.png` (with a safe margin for the round crop), `discord-icon-preview.512.png`
+and `banner.960x540.png`.
+
+Use them for Discord server icons, website favicons and header badges, status pages, and Grafana and Argo CD tabs. Do not use
+them in production places, and do not recolor by hand.
+
+The colors are data in `brand/logo/environments.yaml`; a new environment or a color change is an edit there followed by
+
+```sh
+scripts/make_env_logos.py          # needs rsvg-convert (librsvg); everything else is Python standard library
+python3 -m unittest discover -s tests   # fails when the committed files are stale
+```
+
+The generator also checks the stored contrast ratios and that all environments, production included, stay
+distinguishable for deuteranopia and protanopia.
+
+The license above applies to these files as well.
+
 ## Review checklist (quick)
 
 - Vector/source included and intact (SVG/AI)?
