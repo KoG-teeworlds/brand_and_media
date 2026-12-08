@@ -17,6 +17,10 @@ Trust a document by the `status` in its front matter: `built` and `partial` desc
 [docs/llms.txt](https://github.com/KoG-teeworlds/infra-github/blob/main/docs/llms.txt) (data: `docs/index.json`; rules: `docs/AGENT-DOCS.md`).
 A change that makes a document untrue changes the document in the same pull request.
 
+## Logo locations
+
+Use `brand/logo/env/<environment>/` (production, dev, canary). The files directly in `brand/logo/` are legacy originals that stay at their paths and are not changed.
+
 ## Build and test
 
 ```sh

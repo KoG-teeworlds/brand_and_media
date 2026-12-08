@@ -29,6 +29,16 @@ CVD = {
 }
 
 
+def read(path):
+    with open(path, newline="") as f:
+        return f.read()
+
+
+def write(path, text):
+    with open(path, "w", newline="") as f:
+        f.write(text)
+
+
 def parse_config(text):
     items, current = [], None
     for raw in text.splitlines():
@@ -109,7 +119,7 @@ def tint(base, ratio):
 def validate(envs):
     names = [e["name"] for e in envs]
     assert len(set(names)) == len(names), "duplicate environment name"
-    colors = {"production": rgb(PROD_BASE)}
+    colors = {}
     for e in envs:
         base = e["base"]
         for key, bg in (("contrast_white", "#FFFFFF"), ("contrast_black", "#000000")):
@@ -128,9 +138,10 @@ def validate(envs):
 
 def recolor(svg, env):
     base = env["base"]
-    mid = tint(base, tint_ratio(PROD_BASE, PROD_MID))
-    light = tint(base, tint_ratio(PROD_BASE, PROD_LIGHT))
-    for old, new in ((PROD_BASE, base), (PROD_MID, mid), (PROD_LIGHT, light), (PROD_LETTERS, base)):
+    mid = env.get("mid") or tint(base, tint_ratio(PROD_BASE, PROD_MID))
+    light = env.get("light") or tint(base, tint_ratio(PROD_BASE, PROD_LIGHT))
+    letters = env.get("letters", base)
+    for old, new in ((PROD_BASE, base), (PROD_MID, mid), (PROD_LIGHT, light), (PROD_LETTERS, letters)):
         count = svg.upper().count(old)
         if old != PROD_LETTERS:
             assert count, f"{old} not found in source"
@@ -181,7 +192,7 @@ def ico(pngs):
 def build(envs):
     """Return (texts, rasters): texts are final file contents, rasters map a path to its SVG source."""
     texts, rasters = {}, {}
-    sources = {n: (LOGO / f"logo_{n}.svg").read_text() for n in ("short_black", "short_white", "long_black", "long_white")}
+    sources = {n: read(LOGO / f"logo_{n}.svg") for n in ("short_black", "short_white", "long_black", "long_white")}
     for e in envs:
         base = f"brand/logo/env/{e['name']}/"
         out = {n: recolor(s, e) for n, s in sources.items()}
@@ -220,10 +231,10 @@ def check(texts, rasters, mani):
     stale = []
     for p, content in texts.items():
         f = ROOT / p
-        if not f.is_file() or f.read_text() != content:
+        if not f.is_file() or read(f) != content:
             stale.append(p)
     mf = OUT / "manifest.json"
-    if not mf.is_file() or mf.read_text() != mani:
+    if not mf.is_file() or read(mf) != mani:
         stale.append("brand/logo/env/manifest.json")
     for p, (svg, w, h) in rasters.items():
         f = ROOT / p
@@ -246,7 +257,7 @@ def check(texts, rasters, mani):
 
 
 def main():
-    envs = parse_config(CONFIG.read_text())
+    envs = parse_config(read(CONFIG))
     validate(envs)
     texts, rasters = build(envs)
     mani = manifest(texts, rasters)
@@ -269,10 +280,10 @@ def main():
                 f.unlink()
     for p, content in texts.items():
         (ROOT / p).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / p).write_text(content)
+        write(ROOT / p, content)
     for p, spec in rasters.items():
         (ROOT / p).write_bytes(raster_bytes(p, spec))
-    (OUT / "manifest.json").write_text(mani)
+    write(OUT / "manifest.json", mani)
     return 0
 
 

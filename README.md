@@ -95,12 +95,16 @@ before publishing assets externally.
 
 ## Environment logos
 
-Production uses the logos in `brand/logo/` unchanged. The other environments use the same fox mark in another color,
-so a Discord server, browser tab or status page shows at a glance where you are.
+Every environment has a folder `brand/logo/env/<environment>/`; use these files. Production is the original logo,
+and its generated files are proven identical to the originals in `brand/logo/`. The other environments use the same fox mark
+in another color, so a Discord server, browser tab or status page shows at a glance where you are.
+
+The files directly in `brand/logo/` (`logo_short_*`, `logo_long_*`, `KoG-Logo.eps`, `favicon_*.ai`) are the legacy originals.
+They stay at these paths and will not change, so existing links keep working.
 
 | Environment | Color | Folder |
 |---|---|---|
-| production | KoGrange, original | `brand/logo/` |
+| production | KoGrange `#EB5C2B`, original | `brand/logo/env/production/` |
 | dev | blue `#1E6FE0` | `brand/logo/env/dev/` |
 | canary | purple `#6B21A8` | `brand/logo/env/canary/` |
 
@@ -109,8 +113,7 @@ as PNG in 1024, 512, 256, 128, 64, 32 and 16 pixels, `favicon.ico` (16, 32, 48; 
 `apple-touch-icon.180.png`, `discord-icon.512.png` (with a safe margin for the round crop), `discord-icon-preview.512.png`
 and `banner.960x540.png`.
 
-Use them for Discord server icons, website favicons and header badges, status pages, and Grafana and Argo CD tabs. Do not use
-them in production places, and do not recolor by hand.
+Use them for Discord server icons, website favicons and header badges, status pages, and Grafana and Argo CD tabs. Use the folder of the environment you are in, and do not recolor by hand.
 
 The colors are data in `brand/logo/environments.yaml`; a new environment or a color change is an edit there followed by
 
