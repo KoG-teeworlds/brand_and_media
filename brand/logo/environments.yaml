@@ -1,8 +1,19 @@
-# Colors of the environment logos. Production keeps the original artwork and is not listed.
+# Colors of the environment logos. Production reproduces the original artwork; the test proves it.
 # The generator (scripts/make_env_logos.py) derives the lighter tints from the base color
 # and fails when the contrast values below do not match the colors.
+# Optional letters, mid and light override the derived colors (production keeps the original ones).
 # Format: a plain subset of YAML (a list of flat mappings), read by the generator itself.
 environments:
+  - name: production
+    label: Production
+    base: "#EB5C2B"
+    letters: "#FF5A1F"
+    mid: "#ED784F"
+    light: "#F2A185"
+    badge_text: "#000000"
+    contrast_white: 3.44
+    contrast_black: 6.10
+    reason: The original KoGrange fox; the long logo letters keep their brighter orange.
   - name: dev
     label: Development
     base: "#1E6FE0"

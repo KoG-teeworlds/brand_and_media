@@ -17,6 +17,10 @@ Trust a document by the `status` in its front matter: `built` and `partial` desc
 [docs/llms.txt](https://github.com/KoG-teeworlds/infra-github/blob/main/docs/llms.txt) (data: `docs/index.json`; rules: `docs/AGENT-DOCS.md`).
 A change that makes a document untrue changes the document in the same pull request.
 
+## Logo locations
+
+Use `brand/logo/env/<environment>/` (production, dev, canary). The original logo files moved to `brand/logo/env/production/` on 2026-12-08; nothing is left directly in `brand/logo/` except `environments.yaml`. Keep `.gitattributes` (`* -text`): the SVGs keep their CRLF line endings byte for byte.
+
 ## Build and test
 
 ```sh
@@ -24,7 +28,7 @@ python3 -m unittest discover -s tests   # environment logos are current
 scripts/make_env_logos.py                # regenerate brand/logo/env/ (needs rsvg-convert)
 ```
 
-The README describes a metadata.md beside each asset folder and a Figma source, but the files in the repository (brand/logo/, teeworlds/competitive/ranks/) have no metadata.md. Look at the tree, not only the README.
+The README describes a metadata.md beside each asset folder and a Figma source, but the files in the repository (brand/logo/env/, teeworlds/competitive/ranks/) have no metadata.md. Look at the tree, not only the README.
 
 ## Rules of this repository
 

@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / "brand" / "logo"
 OUT = LOGO / "env"
 CONFIG = LOGO / "environments.yaml"
+SOURCES = OUT / "production"
+ORIGINALS = {"KoG-Logo.eps", "logo_long_white.eps", "logo_short_black.png", "favicon_black.ai", "favicon_white.ai"}
 
 PROD_BASE, PROD_MID, PROD_LIGHT, PROD_LETTERS = "#EB5C2B", "#ED784F", "#F2A185", "#FF5A1F"
 DARK = "#0A0C0C"
@@ -27,6 +29,16 @@ CVD = {
     "deuteranopia": ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881)),
     "protanopia": ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
 }
+
+
+def read(path):
+    with open(path, newline="") as f:
+        return f.read()
+
+
+def write(path, text):
+    with open(path, "w", newline="") as f:
+        f.write(text)
 
 
 def parse_config(text):
@@ -109,7 +121,7 @@ def tint(base, ratio):
 def validate(envs):
     names = [e["name"] for e in envs]
     assert len(set(names)) == len(names), "duplicate environment name"
-    colors = {"production": rgb(PROD_BASE)}
+    colors = {}
     for e in envs:
         base = e["base"]
         for key, bg in (("contrast_white", "#FFFFFF"), ("contrast_black", "#000000")):
@@ -128,9 +140,10 @@ def validate(envs):
 
 def recolor(svg, env):
     base = env["base"]
-    mid = tint(base, tint_ratio(PROD_BASE, PROD_MID))
-    light = tint(base, tint_ratio(PROD_BASE, PROD_LIGHT))
-    for old, new in ((PROD_BASE, base), (PROD_MID, mid), (PROD_LIGHT, light), (PROD_LETTERS, base)):
+    mid = env.get("mid") or tint(base, tint_ratio(PROD_BASE, PROD_MID))
+    light = env.get("light") or tint(base, tint_ratio(PROD_BASE, PROD_LIGHT))
+    letters = env.get("letters", base)
+    for old, new in ((PROD_BASE, base), (PROD_MID, mid), (PROD_LIGHT, light), (PROD_LETTERS, letters)):
         count = svg.upper().count(old)
         if old != PROD_LETTERS:
             assert count, f"{old} not found in source"
@@ -181,12 +194,15 @@ def ico(pngs):
 def build(envs):
     """Return (texts, rasters): texts are final file contents, rasters map a path to its SVG source."""
     texts, rasters = {}, {}
-    sources = {n: (LOGO / f"logo_{n}.svg").read_text() for n in ("short_black", "short_white", "long_black", "long_white")}
+    sources = {n: read(SOURCES / f"logo_{n}.svg") for n in ("short_black", "short_white", "long_black", "long_white")}
     for e in envs:
         base = f"brand/logo/env/{e['name']}/"
         out = {n: recolor(s, e) for n, s in sources.items()}
         for n, svg in out.items():
-            texts[f"{base}logo_{n}.svg"] = svg
+            if e["name"] == "production":
+                assert svg == sources[n], f"production colors do not reproduce logo_{n}.svg"
+            else:
+                texts[f"{base}logo_{n}.svg"] = svg
         for variant in ("black", "white"):
             for size in SIZES:
                 rasters[f"{base}logo_short_{variant}.{size}.png"] = (out[f"short_{variant}"], size, None)
@@ -212,6 +228,10 @@ def manifest(texts, rasters):
     return json.dumps({"config_sha256": config, "raster_sources_sha256": entries}, indent=2) + "\n"
 
 
+def is_original(f):
+    return f.parent == SOURCES and (f.name in ORIGINALS or (f.name.startswith("logo_") and f.suffix == ".svg"))
+
+
 def png_size(data):
     return struct.unpack(">II", data[16:24])
 
@@ -220,10 +240,10 @@ def check(texts, rasters, mani):
     stale = []
     for p, content in texts.items():
         f = ROOT / p
-        if not f.is_file() or f.read_text() != content:
+        if not f.is_file() or read(f) != content:
             stale.append(p)
     mf = OUT / "manifest.json"
-    if not mf.is_file() or mf.read_text() != mani:
+    if not mf.is_file() or read(mf) != mani:
         stale.append("brand/logo/env/manifest.json")
     for p, (svg, w, h) in rasters.items():
         f = ROOT / p
@@ -240,13 +260,13 @@ def check(texts, rasters, mani):
     expected = set(texts) | set(rasters) | {"brand/logo/env/manifest.json"}
     for f in OUT.rglob("*"):
         rel = str(f.relative_to(ROOT))
-        if f.is_file() and rel not in expected and f.name != "metadata.md":
+        if f.is_file() and rel not in expected and f.name != "metadata.md" and not is_original(f):
             stale.append(rel + " (unexpected)")
     return stale
 
 
 def main():
-    envs = parse_config(CONFIG.read_text())
+    envs = parse_config(read(CONFIG))
     validate(envs)
     texts, rasters = build(envs)
     mani = manifest(texts, rasters)
@@ -260,19 +280,17 @@ def main():
     if not shutil.which("rsvg-convert"):
         print("rsvg-convert (librsvg) is required")
         return 2
-    keep = {"metadata.md"}
-    if OUT.exists():
-        for f in OUT.iterdir():
-            if f.is_dir():
-                shutil.rmtree(f)
-            elif f.name not in keep:
-                f.unlink()
+    for f in sorted(OUT.rglob("*"), reverse=True):
+        if f.is_file() and f.name != "metadata.md" and not is_original(f):
+            f.unlink()
+        elif f.is_dir() and not any(f.iterdir()):
+            f.rmdir()
     for p, content in texts.items():
         (ROOT / p).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / p).write_text(content)
+        write(ROOT / p, content)
     for p, spec in rasters.items():
         (ROOT / p).write_bytes(raster_bytes(p, spec))
-    (OUT / "manifest.json").write_text(mani)
+    write(OUT / "manifest.json", mani)
     return 0
 
 

@@ -29,7 +29,7 @@ marketing, community, and product materials.
 
 | Path | Description |
 |---|---|
-| `brand/logo/` | Master logo files, exported raster variants, and asset folders. |
+| `brand/logo/env/<environment>/` | Logo files per environment; `production` holds the master logo files. |
 | `LICENSE` | Governing license for assets in this repository. Review before reuse. |
 
 ## Purpose
@@ -95,22 +95,29 @@ before publishing assets externally.
 
 ## Environment logos
 
-Production uses the logos in `brand/logo/` unchanged. The other environments use the same fox mark in another color,
-so a Discord server, browser tab or status page shows at a glance where you are.
+Every environment has a folder `brand/logo/env/<environment>/`; use these files. Production is the original logo,
+and the generator fails if the production colors in `environments.yaml` do not reproduce its SVGs. The other environments use the same fox mark
+in another color, so a Discord server, browser tab or status page shows at a glance where you are.
+
+Moved on 2026-12-08: the original logo files now live in `brand/logo/env/production/` (same file names, same bytes,
+moved with `git mv` so history follows). Links pinned to a commit keep working; links to `main` need the new path.
+
+| Old path | New path |
+|---|---|
+| `brand/logo/<file>` (`logo_short_*`, `logo_long_*`, `KoG-Logo.eps`, `favicon_*.ai`, `logo_short_black.png`) | `brand/logo/env/production/<file>` |
 
 | Environment | Color | Folder |
 |---|---|---|
-| production | KoGrange, original | `brand/logo/` |
+| production | KoGrange `#EB5C2B`, original artwork | `brand/logo/env/production/` |
 | dev | blue `#1E6FE0` | `brand/logo/env/dev/` |
 | canary | purple `#6B21A8` | `brand/logo/env/canary/` |
 
-Each folder holds the short and long logo as SVG (`_black` for light backgrounds, `_white` for dark ones), the short mark
+Each folder holds the short and long logo as SVG (in production these are the original files, the sources the other environments are derived from) (`_black` for light backgrounds, `_white` for dark ones), the short mark
 as PNG in 1024, 512, 256, 128, 64, 32 and 16 pixels, `favicon.ico` (16, 32, 48; `favicon_white.ico` for dark tabs),
 `apple-touch-icon.180.png`, `discord-icon.512.png` (with a safe margin for the round crop), `discord-icon-preview.512.png`
 and `banner.960x540.png`.
 
-Use them for Discord server icons, website favicons and header badges, status pages, and Grafana and Argo CD tabs. Do not use
-them in production places, and do not recolor by hand.
+Use them for Discord server icons, website favicons and header badges, status pages, and Grafana and Argo CD tabs. Use the folder of the environment you are in, and do not recolor by hand.
 
 The colors are data in `brand/logo/environments.yaml`; a new environment or a color change is an edit there followed by
 
