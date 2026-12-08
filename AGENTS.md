@@ -20,7 +20,8 @@ A change that makes a document untrue changes the document in the same pull requ
 ## Build and test
 
 ```sh
-# unknown: nothing to build or test; the repository holds only assets and documentation
+python3 -m unittest discover -s tests   # environment logos are current
+scripts/make_env_logos.py                # regenerate brand/logo/env/ (needs rsvg-convert)
 ```
 
 The README describes a metadata.md beside each asset folder and a Figma source, but the files in the repository (brand/logo/, teeworlds/competitive/ranks/) have no metadata.md. Look at the tree, not only the README.

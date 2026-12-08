@@ -1,0 +1,19 @@
+# Colors of the environment logos. Production keeps the original artwork and is not listed.
+# The generator (scripts/make_env_logos.py) derives the lighter tints from the base color
+# and fails when the contrast values below do not match the colors.
+# Format: a plain subset of YAML (a list of flat mappings), read by the generator itself.
+environments:
+  - name: dev
+    label: Development
+    base: "#1E6FE0"
+    badge_text: "#FFFFFF"
+    contrast_white: 4.77
+    contrast_black: 4.41
+    reason: Blue is the usual color for work in progress and is far from the orange of production.
+  - name: canary
+    label: Canary
+    base: "#6B21A8"
+    badge_text: "#FFFFFF"
+    contrast_white: 8.72
+    contrast_black: 2.41
+    reason: Purple is dark where dev is mid blue, so the two also differ in lightness for color-blind viewers.
